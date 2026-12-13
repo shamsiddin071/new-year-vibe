@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E’zoza: New Year Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100dvh;display:grid;place-items:center;padding:20px 14px;background:#10123a;color:#fff6d8;font:500 19px/1.45 "Pixelify Sans",monospace;text-align:center;overflow-x:hidden}
+canvas{image-rendering:pixelated}#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{width:min(420px,100%);display:grid;gap:16px;justify-items:center}
+main.in{animation:in .5s steps(6)}@keyframes in{from{clip-path:circle(0)}to{clip-path:circle(100%)}}
+h1{font:clamp(17px,5vw,22px)/1.7 "Press Start 2P",monospace;color:#ffd447;text-shadow:3px 3px #b3204f}
+.box{background:#1b1f5cee;padding:18px;box-shadow:0 0 0 4px #fff6d8,0 0 0 8px #10123a,0 0 0 12px #e0457b;width:calc(100% - 24px)}
+.list{display:grid;gap:18px;width:100%}
+button{font:700 18px "Pixelify Sans",monospace;color:#10123a;background:#fff6d8;border:0;padding:12px 18px;cursor:pointer;box-shadow:inset -4px -4px #c7a86b,0 0 0 4px #10123a}
+button:hover{filter:brightness(1.1)}button:active{transform:translateY(3px)}button:focus-visible{outline:3px solid #4ff0e0;outline-offset:6px}
+button:disabled{opacity:.5}.main{background:#ff5d8f;box-shadow:inset -4px -4px #b3204f,0 0 0 4px #10123a}
+#tree{position:relative;width:min(100%,46vh,380px);aspect-ratio:96/120}#tree canvas{width:100%}
+.g{position:absolute;width:17%;transform:translate(-50%,-50%);background:none;box-shadow:none;padding:0;transform-origin:50% 0;animation:swing 2s ease-in-out infinite alternate}
+.g:active{transform:translate(-50%,-50%)}@keyframes swing{from{rotate:-9deg}to{rotate:9deg}}
+.g:disabled{animation:none;filter:grayscale(.7)}svg{display:block;width:100%;shape-rendering:crispEdges}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.row svg{width:42px}
+#field{position:relative;width:100%;height:50vh;overflow:hidden}
+.f{position:absolute;top:-70px;width:52px;background:none;box-shadow:none;padding:0;animation:fall 4.5s linear forwards}
+@keyframes fall{to{transform:translateY(calc(50vh + 90px))}}
+#slot{min-height:150px;display:grid;place-items:center;font-size:21px}
+#hp{display:flex;gap:4px}#hp i{width:22px;height:14px;background:#4ff0e0;box-shadow:0 0 0 3px #10123a}#hp i.off{background:#444}
+#no{transition:left .45s cubic-bezier(.3,1.5,.5,1),top .45s cubic-bezier(.3,1.5,.5,1),scale .4s;background:#4ff0e0;box-shadow:inset -4px -4px #138a92,0 0 0 4px #10123a;white-space:nowrap}
+#no::before{content:"• •";position:absolute;left:0;right:0;top:-20px;background:#4ff0e0;width:44px;margin:auto;box-shadow:0 0 0 4px #10123a;font-size:20px;line-height:18px}
+#no::after{content:"▌  ▐";white-space:pre;position:absolute;left:0;right:0;bottom:-20px;color:#4ff0e0;animation:run .2s steps(2) infinite}
+@keyframes run{50%{translate:5px -3px}}
+.puff{position:fixed;font-size:30px;pointer-events:none;animation:puff .7s steps(6) forwards}@keyframes puff{to{opacity:0;scale:2.5;translate:0 -40px}}
+.shake{animation:shake .3s steps(4)}@keyframes shake{25%{translate:-8px 4px}75%{translate:8px -4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.f{animation-duration:4.5s!important}}
+</style></head><body>
+<canvas id="bg"></canvas><main id="m"></main>
+<script>
+// MUSIQA: fayl yo‘lini shu yerga yozing, masalan "music.mp3" (HTML bilan bitta papkada)
+const MUSIC = "music.m4a";
+const T={
+en:["E’zoza, my angel","I made a small New Year journey for you. Four gifts are waiting.","Open the first gift",
+"There is a green that holds a whole world. Where is it?","In an emerald","In your eyes","In a spring forest","Close, but look in a mirror.",
+"Put our story in order","You looked at me first","I started looking back","19 September, we became us","Exactly. And that Friday ice cream is still my favourite.",
+"Catch 8 flowers for your bouquet","Spin for your gift","Spin","Continue",
+"Ask me anything, I’ll answer 100% honestly","Tell me what you want from me this New Year","Another ice cream, my treat","One dark rose or a tulip, just for you","Pick an Olivia Rodrigo song and we’ll listen together","A whole day with no teasing, only compliments","Ask “where are you going?” and get an instant answer",
+"What I did and achieved in 2026 may not be so great. But I met you, and that alone made it one of the most precious years of my life.",
+"Do you love me?","Really?","Think carefully…","Did your finger slip?","What if Santa hears you?","My heart is going to break…","Is that your final answer?",
+"Yes","No","Happy New Year, babe","I knew it. In 2027 I want to keep getting lost in those green eyes."],
+tr:["E’zoza, meleğim","Senin için küçük bir yılbaşı yolculuğu hazırladım. Dört hediye seni bekliyor.","İlk hediyeyi aç",
+"İçinde koca bir dünya olan bir yeşil var. Nerede?","Bir zümrütte","Gözlerinde","Bahar ormanında","Yaklaştın, bir de aynaya bak.",
+"Hikâyemizi sıraya koy","Önce sen bana baktın","Ben de sana bakmaya başladım","19 Eylül, biz olduk","Aynen. O cuma dondurması hâlâ en sevdiğim.",
+"Buketin için 8 çiçek yakala","Hediyen için çevir","Çevir","Devam",
+"Bana istediğini sor, %100 dürüst cevaplayacağım","Yeni yılda benden ne istediğini söyle","Bir dondurma daha, benden","Sana bir koyu kırmızı gül ya da lale","Bir Olivia Rodrigo şarkısı seç, birlikte dinleyelim","Bir gün takılmak yok, sadece iltifat","“Nereye gidiyorsun?” diye sor, hemen cevap al",
+"2026’da yaptıklarım ve başardıklarım belki çok büyük değil. Ama seninle tanıştım ve bu bile onu hayatımın en değerli yıllarından biri yaptı.",
+"Beni seviyor musun?","Gerçekten mi?","İyi düşün…","Parmağın mı kaydı?","Noel Baba duyarsa?","Kalbim kırılacak…","Son kararın mı?",
+"Evet","Hayır","Mutlu yıllar, bebeğim","Biliyordum. 2027’de de o yeşil gözlerde kaybolmak istiyorum."],
+de:["E’zoza, mein Engel","Ich habe eine kleine Neujahrsreise für dich gemacht. Vier Geschenke warten.","Das erste Geschenk öffnen",
+"Es gibt ein Grün, in dem eine ganze Welt liegt. Wo ist es?","In einem Smaragd","In deinen Augen","In einem Frühlingswald","Fast. Schau mal in den Spiegel.",
+"Bring unsere Geschichte in die richtige Reihenfolge","Du hast mich zuerst angesehen","Dann habe ich zurückgeschaut","19. September, wir wurden ein Wir","Genau. Und das Eis an jenem Freitag bleibt mein liebstes.",
+"Fang 8 Blumen für deinen Strauß","Dreh für dein Geschenk","Drehen","Weiter",
+"Frag mich alles, ich antworte 100% ehrlich","Sag mir, was du dir im neuen Jahr von mir wünschst","Noch ein Eis, ich lade dich ein","Eine dunkle Rose oder eine Tulpe nur für dich","Wähl einen Song von Olivia Rodrigo, wir hören ihn zusammen","Ein Tag ohne Neckerei, nur Komplimente","Frag „Wohin gehst du?“ und du bekommst sofort Antwort",
+"Was ich 2026 getan und erreicht habe, ist vielleicht nicht so groß. Aber ich habe dich getroffen, und allein das macht es zu einem der wertvollsten Jahre meines Lebens.",
+"Liebst du mich?","Wirklich?","Überleg gut…","Ist dein Finger abgerutscht?","Und wenn der Weihnachtsmann das hört?","Mein Herz bricht gleich…","Ist das dein letztes Wort?",
+"Ja","Nein","Frohes neues Jahr, Babe","Ich wusste es. Auch 2027 will ich mich in diesen grünen Augen verlieren."],
+es:["E’zoza, mi ángel","Preparé un pequeño viaje de Año Nuevo para ti. Te esperan cuatro regalos.","Abrir el primer regalo",
+"Hay un verde que guarda un mundo entero. ¿Dónde está?","En una esmeralda","En tus ojos","En un bosque en primavera","Casi. Mírate en un espejo.",
+"Ordena nuestra historia","Tú me miraste primero","Yo empecé a devolverte la mirada","19 de septiembre, empezamos a ser nosotros","Exacto. Y el helado de aquel viernes sigue siendo mi favorito.",
+"Atrapa 8 flores para tu ramo","Gira por tu regalo","Girar","Continuar",
+"Pregúntame lo que quieras, responderé 100% la verdad","Dime qué quieres de mí este Año Nuevo","Otro helado, invito yo","Una rosa oscura o un tulipán solo para ti","Elige una canción de Olivia Rodrigo y la escuchamos juntos","Un día entero sin bromas, solo halagos","Pregunta «¿adónde vas?» y tendrás respuesta al instante",
+"Lo que hice y logré en 2026 quizá no sea gran cosa. Pero te conocí, y solo eso lo convierte en uno de los años más valiosos de mi vida.",
+"¿Me quieres?","¿De verdad?","Piénsalo bien…","¿Se te resbaló el dedo?","¿Y si Papá Noel te oye?","Se me va a romper el corazón…","¿Es tu última palabra?",
+"Sí","No","Feliz Año Nuevo, mi amor","Lo sabía. En 2027 quiero seguir perdiéndome en esos ojos verdes."]};
+const MORE={en:["Open every gift on the tree","The star is awake. Tap it!"],tr:["Ağaçtaki bütün hediyeleri aç","Yıldız uyandı. Ona dokun!"],de:["Öffne alle Geschenke am Baum","Der Stern ist wach. Tipp ihn an!"],es:["Abre todos los regalos del árbol","La estrella despertó. ¡Tócala!"]};
+console.assert(Object.entries(T).every(([k,a])=>a.length===36&&MORE[k].length===2),"tarjima yetishmayapti");
+
+const m=document.getElementById('m');let t,more,done=[],ac,party=false;
+function beep(...notes){try{ac||=new AudioContext();notes.forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime+i*.09;o.type='square';o.frequency.value=f;v.gain.setValueAtTime(.05,s);v.gain.exponentialRampToValueAtTime(.001,s+.12);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+.13)})}catch(e){console.warn(e)}}
+function el(tag,text,cls,fn,parent=m){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=ev=>{beep(523,784);fn(ev)};parent.append(e);return e}
+function go(scene){m.innerHTML='';m.classList.remove('in');m.offsetWidth;m.classList.add('in');scene()}
+// piksel rasm: har bir harf bitta rang
+const C={k:'#10123a',r:'#e0305f',y:'#ffd447',g:'#2fae66',p:'#ff9ec0',b:'#3fa9f5',w:'#fff6d8',d:'#8c1c46'};
+const px=rows=>`<svg viewBox="0 0 ${rows[0].length} ${rows.length}">${rows.flatMap((r,y)=>[...r].map((c,x)=>C[c]?`<rect x="${x}" y="${y}" width="1" height="1" fill="${C[c]}"/>`:'')).join('')}</svg>`;
+const gift=c=>px(['....k.....','...kyk.kyk','....kykyk.','kkkkkykkkk','kccccyccck','kkkkkykkkk','.kcccycck.','.kcccycck.','.kkkkkkkk.'].map(r=>r.replaceAll('c',c)));
+const rose=px(['..ddd..','.drrrd.','drdddrd','drdrdrd','.drrrd.','..ddd..','...g...','.gggg..','...g...']);
+const tulip=px(['p..p..p','pp.p.pp','ppppppp','ppppppp','.ppppp.','...g...','g..g..g','.g.g.g.','..ggg..']);
+
+function tree(){
+  const all=done.length===4;el('h1',all?more[1]:more[0]);
+  const box=el('div');box.id='tree';const c=el('canvas',null,'',null,box);c.width=96;c.height=120;const g=c.getContext('2d');
+  const R=(col,x,y,w=1,h=1)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  let tick=0;(function paint(){
+    if(!c.isConnected)return;tick++;g.clearRect(0,0,96,120);
+    R('#7a4526',42,102,12,12);R('#fff6d8',14,113,68,4);R('#b9d4ff',20,117,56,3);
+    for(let y=14;y<104;y++){const k=(y-14)%22,w=Math.round(5+(y-14)*.34+k*.55);
+      R('#0f5c46',48-w,y,w*2);R('#1f8a57',48-w,y,w);if(k>19)R('#fff6d8',48-w,y,5),R('#fff6d8',43+w,y,5)}
+    for(let i=0;i<34;i++){const y=24+(i*37)%76,w=4+(y-14)*.34,x=48+Math.round(Math.sin(i*2.4)*w);R(['#ffd447','#ff5d8f','#4ff0e0'][(i+(tick>>4))%3],x,y,2,2)}
+    const s=all&&tick%30<15?'#fff':'#ffd447';R(s,46,3,4,13);R(s,41,7,14,4);R(s,44,6,8,8);
+    requestAnimationFrame(paint)})();
+  [['r',50,32,riddle],['b',34,49,order],['y',67,62,flowers],['p',42,75,slot]].forEach(([col,x,y,scene],i)=>{
+    const b=el('button',null,'g',()=>go(scene),box);b.innerHTML=done.includes(i)?px(['.......','......g','.....gg','g...gg.','gg.gg..','.ggg...','..g....']):gift(col);
+    b.disabled=done.includes(i);b.style.left=x+'%';b.style.top=y+'%';b.style.animationDelay=-i*.6+'s';b.setAttribute('aria-label','gift '+(i+1))});
+  if(all){const s=el('button',null,'g',()=>go(letter),box);Object.assign(s.style,{left:'50%',top:'8%',width:'24%',height:'16%'});s.setAttribute('aria-label','star')}
+  el('div','♥ '.repeat(done.length)+'♡ '.repeat(4-done.length));
+}
+const win=(i,parent=m)=>{beep(523,659,784,1047);el('button',t[16],'main',()=>{done.push(i);go(tree)},parent)};
+
+function start(){
+  el('h1','E’zoza');const d=el('div',null,'row');d.innerHTML=gift('r')+gift('b')+gift('y')+gift('p');
+  const l=el('div',null,'list box');
+  [['en','English'],['tr','Türkçe'],['de','Deutsch'],['es','Español']].forEach(([k,n])=>el('button',n,'',()=>{
+    t=T[k];more=MORE[k];document.documentElement.lang=k;
+    if(MUSIC){const a=new Audio(MUSIC);a.loop=true;a.play().catch(console.warn)}
+    go(intro)},l));
+}
+function intro(){el('h1',t[0]);el('p',t[1],'box');el('button',t[2],'main',()=>go(tree))}
+function riddle(){
+  el('p',t[3],'box');const l=el('div',null,'list'),note=el('p','');
+  [4,5,6].forEach(i=>el('button',t[i],'',()=>{if(i!==5){beep(180,140);note.textContent=t[7];return}l.querySelectorAll('button').forEach(b=>b.disabled=true);win(0)},l));
+}
+function order(){
+  el('p',t[8],'box');const l=el('div',null,'list'),note=el('p','');let step=9;
+  [11,9,10].forEach(i=>el('button',t[i],'',e=>{const b=e.target;
+    if(i!==step){beep(180,140);return}
+    b.disabled=true;b.textContent=(step-8)+'. '+t[i];if(++step===12){note.textContent=t[12];win(1)}},l));
+}
+function flowers(){
+  el('p',t[13],'box');const count=el('h1','0 / 8'),field=el('div');field.id='field';let n=0;
+  const timer=setInterval(()=>{const f=el('button',null,'f',()=>{if(n>=8)return;f.remove();count.textContent=++n+' / 8';
+      if(n===8){clearInterval(timer);field.remove();el('div',null,'row').innerHTML=(rose+tulip).repeat(3);win(2)}},field);
+    f.innerHTML=Math.random()<.5?rose:tulip;f.setAttribute('aria-label','flower');f.style.left=Math.random()*84+'%';f.onanimationend=()=>f.remove()},550);
+}
+function slot(){
+  el('h1',t[14]);const s=el('div','?','box');s.id='slot';
+  const b=el('button',t[15],'main',()=>{b.disabled=true;let p=Math.random()*7|0,left=22+Math.random()*7|0;
+    (function roll(){s.textContent=t[17+(p=(p+1)%7)];beep(300+p*60);if(left--)setTimeout(roll,70+600/(left+2));else{b.remove();win(3)}})()});
+}
+function letter(){el('p',t[24],'box');el('button',t[16],'main',()=>go(love))}
+function puff(x,y,s){const p=el('span',s,'puff',null,document.body);p.style.left=x+'px';p.style.top=y+'px';p.onanimationend=()=>p.remove()}
+function love(){
+  const q=el('h1',t[25]);q.setAttribute('aria-live','polite');const hp=el('div');hp.id='hp';for(let i=0;i<7;i++)el('i',null,'',null,hp);
+  const row=el('div',null,'list box');let n=0;
+  const yes=el('button',t[32],'main',()=>{no.remove();party=true;go(finale)},row);
+  const no=el('button',t[33],'',()=>{
+    const r=no.getBoundingClientRect();hp.children[6-n].className='off';n++;beep(700-n*60,500-n*50);
+    puff(r.left+r.width/2-15,r.top,'✸');document.body.classList.remove('shake');document.body.offsetWidth;document.body.classList.add('shake');
+    for(let i=0;i<n;i++)puff(Math.random()*innerWidth,innerHeight*(.4+Math.random()*.5),'♥');
+    yes.style.fontSize=18+n*4+'px';yes.style.padding=`${12+n*4}px ${18+n*6}px`;
+    if(n===7){no.remove();beep(784,988,1175,1568);return}
+    q.textContent=t[25+n];
+    if(n===1){Object.assign(no.style,{position:'fixed',left:r.left+'px',top:r.top+'px',zIndex:2});document.body.append(no);no.offsetWidth}
+    const y=yes.getBoundingClientRect();let x,z,k=0;
+    do{x=16+Math.random()*Math.max(0,innerWidth-no.offsetWidth-32);z=30+Math.random()*Math.max(0,innerHeight-no.offsetHeight-60)}
+    while(++k<60&&z+70>y.top&&z<y.bottom+30&&x+no.offsetWidth>y.left&&x<y.right);
+    no.style.left=x+'px';no.style.top=z+'px';no.style.scale=1-n*.07;
+  },row);no.id='no';
+}
+function finale(){el('h1',t[34]);const d=el('div',null,'row');d.innerHTML=rose+tulip+gift('r')+tulip+rose;el('p',t[35],'box')}
+
+// orqa fon: piksel tun, oy, uylar, qor, mushaklar
+const bg=document.getElementById('bg'),g=bg.getContext('2d');let W,H,sparks=[],f=0;
+const size=()=>{W=bg.width=Math.ceil(innerWidth/4);H=bg.height=Math.ceil(innerHeight/4)};size();onresize=size;
+const R=(c,x,y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+const snow=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()*.6+.3]);
+(function draw(){
+  f++;['#10123a','#1a1a52','#2b2268','#47307c'].forEach((c,i)=>R(c,0,H*i/4,W,Math.ceil(H/4)));
+  for(let i=0;i<40;i++)if((f>>5)%5!==i%5)R('#fff6d8',(i*53)%W,(i*31)%(H*.6));
+  R('#fff1b0',W-26,9,10,14);R('#fff1b0',W-28,11,14,10);
+  for(let x=0,i=0;x<W;x+=22,i++){const h=14+(i*7)%13;R('#0b0c2a',x,H-h,18,h);R('#fff6d8',x-1,H-h-2,20,2);R('#ffd447',x+4,H-h+4,3,3);R((f>>6)%3===i%3?'#ff5d8f':'#ffd447',x+11,H-h+4,3,3)}
+  R('#e6efff',0,H-4,W,4);
+  for(const s of snow){s[1]=(s[1]+s[2]*.0025)%1;R('#fff',s[0]*W+Math.sin(s[1]*25)*3,s[1]*H)}
+  if(party&&f%28===0){const x=Math.random()*W,y=Math.random()*H*.55,c=['#ff5d8f','#4ff0e0','#ffd447','#fff'][Math.random()*4|0];
+    for(let i=0;i<44;i++){const a=i/44*6.28,v=i%2?1.3:.7;sparks.push([x,y,Math.cos(a)*v,Math.sin(a)*v,55,c])}}
+  sparks=sparks.filter(p=>p[4]-->0);for(const p of sparks){p[0]+=p[2]*=.97;p[1]+=p[3]=p[3]*.97+.015;R(p[5],p[0],p[1],p[4]>25?2:1,p[4]>25?2:1)}
+  requestAnimationFrame(draw)})();
+start();
+</script></body></html>
